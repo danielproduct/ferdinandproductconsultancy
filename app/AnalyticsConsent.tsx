@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const GA_ID = "G-K7SW3V7FHM";
+const GA_ID = "G-WWNRC3C9DS";
 const CONSENT_KEY = "fpc_analytics_consent_v1";
 type Choice = "accepted" | "rejected";
 
