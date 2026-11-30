@@ -7,15 +7,33 @@ const CONSENT_KEY = "fpc_analytics_consent_v1";
 type Choice = "accepted" | "rejected";
 
 function enableAnalytics() {
+  // This tag is only requested after the visitor opts in to analytics.
   if (document.getElementById("fpc-ga4-script")) return;
   const w = window as Window & { dataLayer?: unknown[][]; gtag?: (...args: unknown[]) => void };
   w.dataLayer = w.dataLayer || [];
   w.gtag = (...args: unknown[]) => { w.dataLayer?.push(args); };
+
+  w.gtag("consent", "default", {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  w.gtag("consent", "update", { analytics_storage: "granted" });
   w.gtag("js", new Date());
-  w.gtag("config", GA_ID, { anonymize_ip: true });
+  w.gtag("config", GA_ID, { send_page_view: false });
+
   const script = document.createElement("script");
   script.id = "fpc-ga4-script";
   script.async = true;
+  script.onload = () => {
+    w.gtag?.("event", "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: window.location.pathname,
+      send_to: GA_ID,
+    });
+  };
   script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
   document.head.appendChild(script);
 }

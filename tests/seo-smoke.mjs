@@ -47,3 +47,14 @@ assert.ok(homepage.includes("Ferdinand Product Consultancy"), "Brand name missin
 assert.ok(homepage.includes("/services/interim-product-leadership/"), "Interim leadership internal link missing");
 assert.ok(homepage.includes("/services/product-strategy-consultancy/"), "Consultancy internal link missing");
 console.log("PASS: Service pages, career experience, sitemap entries and business structured data");
+
+
+const analyticsSource = readFileSync(join(process.cwd(), "app/AnalyticsConsent.tsx"), "utf8");
+assert.match(analyticsSource, /G-WWNRC3C9DS/, "Expected GA4 measurement ID missing");
+assert.match(analyticsSource, /analytics_storage: "granted"/, "Analytics consent grant missing");
+assert.match(analyticsSource, /send_page_view: false/, "Automatic page view must be disabled when manually sending");
+assert.match(analyticsSource, /script.onload =/, "Expected event after Google script load");
+assert.match(analyticsSource, /"event", "page_view"/, "Explicit page view missing");
+assert.ok(analyticsSource.indexOf('if (initial === "accepted") enableAnalytics()') !== -1, "Previously accepted consent path missing");
+assert.ok(analyticsSource.indexOf('if (next === "accepted") enableAnalytics()') !== -1, "New consent path missing");
+console.log("PASS: Consent-gated GA4 page-view wiring");
