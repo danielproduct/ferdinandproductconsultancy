@@ -55,6 +55,6 @@ assert.match(analyticsSource, /analytics_storage: "granted"/, "Analytics consent
 assert.match(analyticsSource, /send_page_view: false/, "Automatic page view must be disabled when manually sending");
 assert.match(analyticsSource, /script.onload =/, "Expected event after Google script load");
 assert.match(analyticsSource, /"event", "page_view"/, "Explicit page view missing");
-assert.ok(analyticsSource.indexOf('if (initial === "accepted") enableAnalytics()') !== -1, "Previously accepted consent path missing");
+assert.match(analyticsSource, /if \(choice === "accepted"\) enableAnalytics\(\)/, "Previously accepted consent path missing");
 assert.ok(analyticsSource.indexOf('if (next === "accepted") enableAnalytics()') !== -1, "New consent path missing");
 console.log("PASS: Consent-gated GA4 page-view wiring");

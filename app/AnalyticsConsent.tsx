@@ -1,17 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const GA_ID = "G-WWNRC3C9DS";
 const CONSENT_KEY = "fpc_analytics_consent_v1";
 type Choice = "accepted" | "rejected";
 
+function readConsent(): Choice | null {
+  if (typeof window === "undefined") return null;
+  const saved = window.localStorage.getItem(CONSENT_KEY);
+  return saved === "accepted" || saved === "rejected" ? saved : null;
+}
+
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 function enableAnalytics() {
   // This tag is only requested after the visitor opts in to analytics.
   if (document.getElementById("fpc-ga4-script")) return;
-  const w = window as Window & { dataLayer?: unknown[][]; gtag?: (...args: unknown[]) => void };
+  const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
+  (window as unknown as Record<string, unknown>)["ga-disable-" + GA_ID] = false;
   w.dataLayer = w.dataLayer || [];
-  w.gtag = (...args: unknown[]) => { w.dataLayer?.push(args); };
+  w.gtag = function () {
+    // Google's command processor expects Arguments objects, not rest-parameter arrays.
+    // eslint-disable-next-line prefer-rest-params
+    w.dataLayer?.push(arguments);
+  };
 
   w.gtag("consent", "default", {
     analytics_storage: "denied",
@@ -27,6 +42,7 @@ function enableAnalytics() {
   script.id = "fpc-ga4-script";
   script.async = true;
   script.onload = () => {
+    if (window.localStorage.getItem(CONSENT_KEY) !== "accepted") return;
     w.gtag?.("event", "page_view", {
       page_title: document.title,
       page_location: window.location.href,
@@ -49,18 +65,14 @@ function eraseAnalyticsCookies() {
 }
 
 export default function AnalyticsConsent() {
-  const [choice, setChoice] = useState<Choice | null>(null);
-  const [ready, setReady] = useState(false);
+  const [choice, setChoice] = useState<Choice | null>(readConsent);
+  // Match the empty server render before reading browser preferences into the UI.
+  const ready = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(CONSENT_KEY);
-    const initial = saved === "accepted" || saved === "rejected" ? saved : null;
-    setChoice(initial);
-    setOpen(initial === null);
-    setReady(true);
-    if (initial === "accepted") enableAnalytics();
-  }, []);
+    if (choice === "accepted") enableAnalytics();
+  }, [choice]);
 
   useEffect(() => {
     if (choice !== "accepted") return;
@@ -86,6 +98,8 @@ export default function AnalyticsConsent() {
   function save(next: Choice) {
     window.localStorage.setItem(CONSENT_KEY, next);
     if (next === "rejected" && choice === "accepted") {
+      // Stop pending hits (including unload events) before clearing cookies and reloading.
+      (window as unknown as Record<string, unknown>)["ga-disable-" + GA_ID] = true;
       eraseAnalyticsCookies();
       window.location.reload();
       return;
@@ -102,7 +116,7 @@ export default function AnalyticsConsent() {
         style={{ position: "fixed", bottom: 12, left: 12, zIndex: 90, background: "#171322", color: "#fff", border: "1px solid #9876dd", padding: "9px 12px", fontSize: 12, cursor: "pointer" }}>
         Cookie settings
       </button>
-      {open && <section aria-label="Analytics cookie choices" role="dialog" aria-modal="false"
+      {(open || choice === null) && <section aria-label="Analytics cookie choices" role="dialog" aria-modal="false"
         style={{ position: "fixed", zIndex: 100, bottom: 12, left: 12, right: 12, maxWidth: 520, padding: 22, background: "#171322", color: "#fff", border: "1px solid #8d6bcc", boxShadow: "0 10px 35px #0008", fontFamily: "Arial, sans-serif" }}>
         <h2 style={{ fontSize: 20, margin: "0 0 10px" }}>Help us improve this website</h2>
         <p style={{ fontSize: 14, lineHeight: 1.6, margin: "0 0 16px", color: "#eee9fa" }}>

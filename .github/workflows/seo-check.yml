@@ -6,7 +6,9 @@ on:
       - 'app/**'
       - 'next.config.ts'
       - 'package.json'
-      - 'tests/seo-smoke.mjs'
+      - 'tests/**'
+      - 'package-lock.json'
+      - 'playwright.config.ts'
       - '.github/workflows/seo-check.yml'
   workflow_dispatch:
 
@@ -23,8 +25,16 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: TypeScript checks
+        run: npx tsc --noEmit
       - name: Build static export
         run: npm run build
       - name: Verify SEO output
         run: node tests/seo-smoke.mjs
+      - name: Install Chromium for analytics integration checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify analytics consent and real Google tag payloads
+        run: npm run test:analytics
