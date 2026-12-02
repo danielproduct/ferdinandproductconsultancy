@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Privacy and Cookies | Ferdinand Product Consultancy",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main style={{ maxWidth: 780, margin: "0 auto", padding: "60px 24px 100px", fontFamily: "Arial, sans-serif", lineHeight: 1.7, color: "#15121e" }}>
-      <a href="/" style={{ color: "#7141b7" }}>← Ferdinand Product Consultancy</a>
+      <Link href="/" style={{ color: "#7141b7" }}>← Ferdinand Product Consultancy</Link>
       <h1>Privacy and cookies</h1>
       <p>Ferdinand Product Consultancy can be contacted at <a href="mailto:ferdinandproductconsultancy@gmail.com">ferdinandproductconsultancy@gmail.com</a> about this website and privacy enquiries.</p>
       <h2>Information you choose to share</h2>
